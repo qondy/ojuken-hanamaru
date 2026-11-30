@@ -1,3 +1,4 @@
+import { daysAgoOf, olderThan, renderSouieba, resetSouieba } from './souieba';
 import {
   CATEGORIES, Category, GROUPS, STATUS_LABEL, STATUS_ORDER, STATUS_SHORT, builtinItemCount,
 } from './checklist';
@@ -33,6 +34,7 @@ export function mountChecklist(userId: string): () => void {
   return () => {
     unsubs.forEach((u) => u());
     unsubs = [];
+    resetSouieba(document.getElementById('souieba-box'));
   };
 }
 
@@ -54,7 +56,46 @@ function countByStatus(rows: Row[]): Record<ItemStatus, number> {
   return c;
 }
 
+// 「練習中」のまま2週間以上たった課題を、1日1件だけ聞き返す（急かさない言い方にする）
+function renderRecall(): void {
+  const box = document.getElementById('souieba-box');
+  if (!box || !uid) return;
+  const owner = uid;
+  const rows = CATEGORIES.flatMap((cat) => rowsOf(cat).map((row) => ({ ...row, category: cat.label })));
+  const touchedAt = (key: string): number => progress[key]?.updatedAt?.toMillis() ?? 0;
+  renderSouieba({
+    box,
+    storageKey: `ojuken-souieba:${owner}`,
+    heading: 'そういえば、この課題は「練習中」のままです',
+    items: rows.filter((r) => statusOf(r.key) === 'learning' && olderThan(touchedAt(r.key), 14)),
+    idOf: (r) => r.key,
+    snoozeDays: 14,
+    view: (r) => ({
+      title: r.label,
+      meta: `${r.category} ・ 最後に更新して${daysAgoOf(touchedAt(r.key))}日`,
+      note: progress[r.key]?.note ?? '',
+    }),
+    actions: [
+      {
+        label: '今日やってみた',
+        track: 'souieba_practiced',
+        primary: true,
+        run: (r) => setProgress(owner, r.key, { status: 'learning' })
+          .then(() => 'おつかれさまでした。少しずつで大丈夫です。'),
+      },
+      {
+        label: 'はなまるにする',
+        track: 'souieba_hanamaru',
+        run: (r) => setProgress(owner, r.key, { status: 'done' })
+          .then(() => 'はなまるです！がんばりましたね。'),
+      },
+    ],
+    onError: () => showToast('保存に失敗しました'),
+  });
+}
+
 function render(): void {
+  renderRecall();
   renderRing();
   renderList();
   pushSummary();
