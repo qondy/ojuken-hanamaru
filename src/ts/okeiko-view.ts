@@ -8,6 +8,7 @@ import {
   el, formatMd, isWithinLastDays, showToast, textEl, todayIso,
 } from './ui';
 import { setSummary } from './summary';
+import { MonthCalendar, createMonthCalendar } from './monthCalendar';
 
 let uid = '';
 let list: Okeiko[] = [];
@@ -28,6 +29,7 @@ let btnCancel: HTMLButtonElement;
 let formTitle: HTMLElement;
 let listMount: HTMLElement;
 let emptyEl: HTMLElement;
+let calendar: MonthCalendar;
 
 export function mountOkeiko(userId: string): () => void {
   uid = userId;
@@ -46,6 +48,10 @@ export function mountOkeiko(userId: string): () => void {
   formTitle = document.getElementById('okeiko-form-title') as HTMLElement;
   listMount = document.getElementById('okeiko-list') as HTMLElement;
   emptyEl = document.getElementById('okeiko-empty') as HTMLElement;
+  calendar = createMonthCalendar(document.getElementById('okeiko-calendar') as HTMLElement, {
+    unit: '件',
+    summaryLabel: 'おけいこした日',
+  });
 
   buildFieldChips();
   resetForm();
@@ -145,7 +151,18 @@ function pushSummary(): void {
   setSummary({ weekOkeikoDays: days.size });
 }
 
+/** おけいこした日を月カレンダーに表示（記録の date = YYYY-MM-DD で数える） */
+function renderCalendar(): void {
+  const counts = new Map<string, number>();
+  list.forEach((o) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(o.date)) return;
+    counts.set(o.date, (counts.get(o.date) ?? 0) + 1);
+  });
+  calendar.update(counts);
+}
+
 function renderList(): void {
+  renderCalendar();
   listMount.innerHTML = '';
   emptyEl.hidden = list.length > 0;
 

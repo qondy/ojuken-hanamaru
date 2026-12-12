@@ -519,6 +519,17 @@
 // ===== おけいこ記録 =====
 .okeiko-list { margin-top: $spacing-sm; }
 
+.okeiko-cal-title {
+  font-size: $font-size-base;
+  font-weight: 800;
+  color: $color-text;
+  margin: $spacing-lg 0 $spacing-sm;
+}
+
+#okeiko-calendar {
+  border: 1px solid $color-border;
+}
+
 .okeiko-date {
   font-size: $font-size-sm;
   font-weight: 800;
